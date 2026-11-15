@@ -616,3 +616,6 @@ li.CodeMirror-hint-active { background: var(--primary); }
 .guia-exemplo pre { max-width: 100%; overflow-x: auto; }
 .sqlp-teoria .sqlp-tabela-teoria { display: block; max-width: 100%; overflow-x: auto; }
 .guia-teoria li, .guia-teoria p { overflow-wrap: anywhere; }
+
+/* Código em linha longo (ex.: drop_duplicates(subset=...)) quebra em vez de vazar no celular */
+.topic-body p code, .topic-body li code { overflow-wrap: anywhere; }

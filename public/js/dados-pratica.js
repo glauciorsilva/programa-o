@@ -128,7 +128,8 @@ assert fig is ax.figure, "Use fig and ax from the same figure / Use fig e ax da 
 
 export function practiceCards(progress = {}) {
   const done = EXERCISES.filter(ex => progress['dsx_' + ex.id]).length;
-  return `<section class="box" id="ds-practice"><h2>${bilingual('Hands-on data science', 'Ciência de Dados na prática')}</h2>
+  return `<section class="box" id="ds-practice"><h2>🧪 Laboratórios e exercícios extras</h2>
+    <p class="muted small">Caixas de areia livres e 10 exercícios guiados com dados fictícios, para revisar o que você aprendeu nos níveis acima (textos em inglês e português).</p>
     <p>${bilingual('Use the labs to experiment freely, then solve the exercises in order. Read the prompt, try, check, use a hint and explain the solution in your own words.', 'Use os laboratórios para experimentar livremente e depois resolva os exercícios em ordem. Leia, tente, verifique, use uma dica e explique a solução com suas palavras.')}</p>
     <p>${bilingual('Synthetic datasets are included. No installation is needed, but internet is required to load Python and packages the first time.', 'Os conjuntos de dados fictícios já estão incluídos. Não é necessário instalar programas, mas é preciso internet para carregar Python e bibliotecas na primeira vez.')}</p>
     <h3>${bilingual('Free sandboxes', 'Caixas de areia livres')}</h3>

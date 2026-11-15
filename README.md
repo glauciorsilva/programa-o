@@ -174,25 +174,24 @@ Inclua o e-mail em `ADMIN_EMAILS` (`public/js/firebase.js`) **e** na função `i
 - O `firebaseConfig` do app web é público por natureza. A proteção vem das regras em `firestore.rules`: cada aluno só lê e escreve os próprios dados, e só o admin verificado lê todos.
 - **Nunca** coloque o JSON de *service account* (chave privada do Admin SDK) no repositório nem no site. O `.gitignore` já bloqueia esses arquivos.
 
-## Ciência de Dados / Data Science
+## 🔬 Ciência de Dados
 
-Acesse **Data Science / Ciência de Dados** no menu (`#/dados`).
+Acesse **🔬 Ciência de Dados** no menu (`#/dados`). É uma trilha no mesmo formato das linguagens (`js/content/dados.js`, id `dados`):
 
-- Explicações em pares: inglês na primeira linha, português logo abaixo.
-- Nove etapas: Python, NumPy, Pandas, APIs/SQL, gráficos, estatística, machine learning, entrega e portfólio.
-- Plano inicial de cinco dias com prática diária e critérios de avanço.
-- Projeto para baixar em Python: API de Localidades do IBGE → validação → Pandas/NumPy → CSV e gráfico Matplotlib.
-- Programas e instalação: Colab ou Python/VS Code/Jupyter; exemplos Windows usam o interpretador do venv sem exigir ativação.
-- Cada etapa pode ser marcada/desmarcada e salva no campo `progress.ds_<etapa>` da conta Firestore. Conta como tópico na pontuação existente; a seção possui seu próprio indicador de progresso.
-- Pratique NumPy, Pandas e Matplotlib no navegador. O laboratório de API usa `pyodide.http.pyfetch`; o projeto para baixar usa Requests no Python local/Colab.
-- Conteúdo e interface em `public/js/ciencia-dados.js`; laboratórios e exercícios em `public/js/dados-pratica.js`; estilos em `public/css/ciencia-dados.css`.
+- **🐣 Iniciante** (`iniciante/dados.js`): o que é Ciência de Dados, tabelas e CSV, primeiras contas e primeiro gráfico, com passos curtos e perguntas no meio da explicação.
+- **Básico**: NumPy; Pandas (ler, inspecionar, filtrar); qualidade de dados.
+- **Intermediário**: groupby/merge; visualização e EDA; APIs (JSON) e SQL.
+- **Avançado**: estatística e testes A/B; machine learning com avaliação honesta; entrega reproduzível e portfólio (projeto com a API do IBGE).
+- Cada tópico tem explicação, detalhes e código parte por parte (`extras/dados.js`), "Pare e pratique", 5 exercícios de código (`codigo/dados.js`, os de gráfico usam `graficos: true`) e, no fim de cada nível, fixação e um exercício prático (`exercicios.js`: `dados_basico`, `dados_intermediario`, `dados_avancado`).
+- Abaixo dos níveis ficam os laboratórios livres e os 10 exercícios guiados (`js/dados-pratica.js`, progresso `progress.dsx_<id>`).
+- As marcações antigas das etapas (`progress.ds_<etapa>`) continuam valendo pontos.
 
 O PR deve ter **main** como destino, pois o workflow existente publica o canal `live` ao receber push em `main`. O workflow de PR publica uma prévia no Firebase. Ambos usam o secret já configurado `FIREBASE_SERVICE_ACCOUNT_PROGRTOTAL`. Não é necessário alterar regras do Firestore.
 
 
 ### Caixas de areia de Ciência de Dados
 
-Em **Ciência de Dados → Caixas de areia e exercícios**, há quatro laboratórios independentes, com editor, executar, restaurar e código salvo por conta:
+Em **Ciência de Dados → Laboratórios e exercícios extras** (abaixo dos níveis), há quatro laboratórios independentes, com editor, executar, restaurar e código salvo por conta:
 
 | Laboratório | Prática | Rota |
 |---|---|---|

@@ -27,7 +27,7 @@ export const LANGS = {
 
 export const TRILHA_LANG = {
   html: "web", css: "web", python: "python", javascript: "js", react: "react",
-  go: "go", csharp: "csharp", java: "java", cpp: "cpp", sql: "sql", mysql: "sql"
+  go: "go", csharp: "csharp", java: "java", cpp: "cpp", sql: "sql", mysql: "sql", dados: "python"
 };
 
 // Código inicial do sandbox livre.
