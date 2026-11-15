@@ -1518,6 +1518,159 @@ int main() {
       [/setprecision\s*\(\s*2\s*\)/, "Mostre os valores com duas casas: fixed << setprecision(2)."]
     ],
     saidaEsperada: "1. Beto: R$ 1800.50\n2. Ana: R$ 1650.00\n3. Caio: R$ 1100.00"
+  },
+
+  /* ======================= Ciência de Dados ======================= */
+  dados_basico: {
+    titulo: "Limpando e resumindo as vendas",
+    enunciado: `O DataFrame <code>df</code> veio do sistema com problemas: um pedido repetido, cidades escritas de jeitos diferentes e valores com vírgula. Crie:
+      <ul>
+        <li><code>limpo</code>: sem <code>pedido</code> repetido, com <code>cidade</code> padronizada (sem espaços nas pontas e com <code>str.title()</code>) e <code>valor</code> numérico (vírgula → ponto);</li>
+        <li><code>total</code>: a soma de <code>valor</code> em <code>limpo</code>;</li>
+        <li><code>maior_cidade</code>: a cidade com mais pedidos em <code>limpo</code>.</li>
+      </ul>`,
+    dica: `<code>drop_duplicates(subset="pedido")</code>, <code>str.strip().str.title()</code>, <code>pd.to_numeric(df["valor"].str.replace(",", "."))</code> e <code>value_counts().idxmax()</code>.`,
+    lang: "python",
+    inicial: c`import pandas as pd
+
+df = pd.DataFrame({
+    "pedido": [1, 2, 2, 3, 4, 5],
+    "cidade": [" recife", "São Paulo", "São Paulo", "RECIFE", "Curitiba ", "recife"],
+    "valor": ["150,00", "320.50", "320.50", "89,90", "1200", "45,10"],
+})
+
+# 1) limpo
+# 2) total
+# 3) maior_cidade
+`,
+    solucao: c`import pandas as pd
+
+df = pd.DataFrame({
+    "pedido": [1, 2, 2, 3, 4, 5],
+    "cidade": [" recife", "São Paulo", "São Paulo", "RECIFE", "Curitiba ", "recife"],
+    "valor": ["150,00", "320.50", "320.50", "89,90", "1200", "45,10"],
+})
+
+limpo = df.drop_duplicates(subset="pedido").copy()
+limpo["cidade"] = limpo["cidade"].str.strip().str.title()
+limpo["valor"] = pd.to_numeric(limpo["valor"].str.replace(",", "."))
+total = limpo["valor"].sum()
+maior_cidade = limpo["cidade"].value_counts().idxmax()
+print(limpo)
+print(f"Total: {total:.2f} | Cidade com mais pedidos: {maior_cidade}")`,
+    teste: c`
+_g = globals()
+for _n in ("limpo", "total", "maior_cidade"):
+    assert _n in _g, f"Crie a variável {_n}."
+assert list(limpo["pedido"]) == [1, 2, 3, 4, 5], "Remova o pedido repetido (devem sobrar 5 pedidos)"
+assert sorted(set(limpo["cidade"])) == ["Curitiba", "Recife", "São Paulo"], f"Cidades: {sorted(set(limpo['cidade']))}"
+assert abs(total - 1805.5) < 0.01, f"total deveria ser 1805.50, mas é {total}"
+assert maior_cidade == "Recife", f"maior_cidade deveria ser Recife, mas é {maior_cidade!r}"`
+  },
+
+  dados_intermediario: {
+    titulo: "Painel de faturamento por estado",
+    enunciado: `Você tem as tabelas <code>pedidos</code> e <code>clientes</code>. Monte:
+      <ul>
+        <li><code>base</code>: os pedidos juntados ao cadastro por <code>cliente_id</code> (todos os pedidos, com <code>validate="many_to_one"</code>);</li>
+        <li><code>por_uf</code>: a soma de <code>valor</code> por <code>uf</code>, do maior para o menor;</li>
+        <li>um gráfico de <b>barras</b> de <code>por_uf</code> com o título <code>"Faturamento por UF"</code>.</li>
+      </ul>`,
+    dica: `<code>pedidos.merge(clientes, on="cliente_id", how="left", validate="many_to_one")</code>, depois <code>groupby("uf")["valor"].sum().sort_values(ascending=False)</code> e <code>por_uf.plot.bar(title=...)</code>.`,
+    lang: "python",
+    graficos: true,
+    inicial: c`import pandas as pd
+import matplotlib.pyplot as plt
+
+pedidos = pd.DataFrame({
+    "pedido": [1, 2, 3, 4, 5, 6],
+    "cliente_id": [1, 2, 1, 3, 4, 2],
+    "valor": [150.0, 320.5, 89.9, 1200.0, 45.0, 610.0],
+})
+clientes = pd.DataFrame({
+    "cliente_id": [1, 2, 3, 4],
+    "nome": ["Ana", "Bruno", "Carla", "Diego"],
+    "uf": ["PE", "SP", "PE", "PR"],
+})
+
+# 1) base
+# 2) por_uf
+# 3) gráfico de barras
+`,
+    solucao: c`import pandas as pd
+import matplotlib.pyplot as plt
+
+pedidos = pd.DataFrame({
+    "pedido": [1, 2, 3, 4, 5, 6],
+    "cliente_id": [1, 2, 1, 3, 4, 2],
+    "valor": [150.0, 320.5, 89.9, 1200.0, 45.0, 610.0],
+})
+clientes = pd.DataFrame({
+    "cliente_id": [1, 2, 3, 4],
+    "nome": ["Ana", "Bruno", "Carla", "Diego"],
+    "uf": ["PE", "SP", "PE", "PR"],
+})
+
+base = pedidos.merge(clientes, on="cliente_id", how="left", validate="many_to_one")
+por_uf = base.groupby("uf")["valor"].sum().sort_values(ascending=False)
+print(por_uf)
+por_uf.plot.bar(title="Faturamento por UF")
+plt.show()`,
+    teste: c`
+assert len(base) == 6, f"base deveria ter os 6 pedidos, tem {len(base)}"
+assert list(por_uf.index) == ["PE", "SP", "PR"], f"Ordem das UFs: {list(por_uf.index)}"
+assert [round(v, 1) for v in por_uf] == [1439.9, 930.5, 45.0], f"Totais: {list(por_uf)}"
+import matplotlib.pyplot as _p
+_ax = _p.gcf().axes[0]
+assert len(_ax.patches) == 3, "Desenhe uma barra por UF"
+assert _ax.get_title() == "Faturamento por UF", "Título: 'Faturamento por UF'"`,
+    padroes: [[/validate\s*=\s*["']many_to_one["']/, "Use validate=\"many_to_one\" no merge."]]
+  },
+
+  dados_avancado: {
+    titulo: "Prevendo preços com avaliação honesta",
+    enunciado: `Com as áreas e os preços de 12 imóveis, faça uma avaliação honesta de um modelo de regressão linear:
+      <ul>
+        <li>use os <b>9 primeiros</b> imóveis para treinar e os <b>3 últimos</b> para testar;</li>
+        <li><code>mae_baseline</code>: erro médio absoluto (MAE) de prever sempre a média dos preços de treino;</li>
+        <li><code>mae_modelo</code>: MAE de uma reta ajustada com <code>np.polyfit</code> <b>só no treino</b>;</li>
+        <li><code>vale_a_pena</code>: <code>True</code> se o modelo errar menos que o baseline.</li>
+      </ul>`,
+    dica: `<code>a, b = np.polyfit(area[:9], preco[:9], 1)</code>; previsão <code>a * area[9:] + b</code>; MAE <code>np.abs(prev - preco[9:]).mean()</code>.`,
+    lang: "python",
+    inicial: c`import numpy as np
+
+area = np.array([40, 45, 50, 55, 60, 70, 75, 80, 90, 100, 110, 120])
+preco = np.array([205, 220, 248, 262, 288, 333, 342, 372, 405, 455, 500, 545])
+
+# 1) separe treino (9) e teste (3)
+# 2) mae_baseline
+# 3) mae_modelo
+# 4) vale_a_pena
+`,
+    solucao: c`import numpy as np
+
+area = np.array([40, 45, 50, 55, 60, 70, 75, 80, 90, 100, 110, 120])
+preco = np.array([205, 220, 248, 262, 288, 333, 342, 372, 405, 455, 500, 545])
+
+xt, yt = area[:9], preco[:9]
+xs, ys = area[9:], preco[9:]
+
+mae_baseline = np.abs(np.full(len(ys), yt.mean()) - ys).mean()
+a, b = np.polyfit(xt, yt, 1)
+mae_modelo = np.abs((a * xs + b) - ys).mean()
+vale_a_pena = bool(mae_modelo < mae_baseline)
+
+print(f"MAE baseline: {mae_baseline:.1f} | MAE modelo: {mae_modelo:.1f} | vale a pena: {vale_a_pena}")`,
+    teste: c`
+import numpy as np
+_xt, _yt, _xs, _ys = area[:9], preco[:9], area[9:], preco[9:]
+_mb = np.abs(_yt.mean() - _ys).mean()
+_a, _b = np.polyfit(_xt, _yt, 1)
+_mm = np.abs(_a * _xs + _b - _ys).mean()
+assert abs(mae_baseline - _mb) < 0.01, f"mae_baseline deveria ser {_mb:.2f}, mas é {mae_baseline}"
+assert abs(mae_modelo - _mm) < 0.01, f"mae_modelo deveria ser {_mm:.2f} (reta ajustada só no treino), mas é {mae_modelo}"
+assert vale_a_pena is True or vale_a_pena == True, "Com esses dados, o modelo erra menos que o baseline"`
   }
 };
 

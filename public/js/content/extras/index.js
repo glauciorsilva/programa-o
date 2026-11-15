@@ -9,3 +9,4 @@ export { default as java } from "./java.js";
 export { default as cpp } from "./cpp.js";
 export { default as sql } from "./sql.js";
 export { default as mysql } from "./mysql.js";
+export { default as dados } from "./dados.js";

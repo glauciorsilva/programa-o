@@ -1,5 +1,4 @@
-import { LABS, EXERCISES as DATA_EXERCISES, FILES as DATA_FILES, bilingual } from "./dados-pratica.js";
-import { renderDataScience } from "./ciencia-dados.js";
+import { LABS, EXERCISES as DATA_EXERCISES, FILES as DATA_FILES, bilingual, practiceCards } from "./dados-pratica.js";
 import { auth, db, isAdminEmail, isAdminUser } from "./firebase.js";
 import {
   createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged,
@@ -8,7 +7,7 @@ import {
 import {
   doc, getDoc, setDoc, updateDoc, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { LINGUAGENS, BANCOS, TRILHAS, NIVEIS } from "./content/index.js";
+import { LINGUAGENS, BANCOS, DADOS, TRILHAS, NIVEIS } from "./content/index.js";
 import { GUIA_PESQUISA } from "./content/guia.js";
 import { StudyTimer } from "./timer.js";
 import { renderAdmin } from "./admin.js";
@@ -242,21 +241,7 @@ function render() {
     linguagens: () => viewCategoria("linguagens"),
     bancos: () => viewCategoria("bancos"),
     trilha: () => viewTrilha(a, b),
-    dados: () => {
-      const profile = state.profile;
-      const uid = state.user.uid;
-      limparTela = renderDataScience(view, {
-        progress: profile.progress ||= {},
-        onToggle: async (key, completed) => {
-          await updateDoc(doc(db, "users", uid), {
-            ["progress." + key]: completed ? serverTimestamp() : deleteField()
-          });
-          if (completed) profile.progress[key] = new Date();
-          else delete profile.progress[key];
-          if (state.profile === profile) atualizarPontos();
-        }
-      });
-    },
+    dados: () => viewTrilha("dados", a),
     dadoslab: () => viewDataLab(view, a, b),
     pesquisar: viewPesquisar,
     progresso: viewProgresso,
@@ -274,6 +259,7 @@ function render() {
 }
 
 function trilhaCategoria(id) {
+  if (DADOS.some((t) => t.id === id)) return "dados";
   return BANCOS.some((t) => t.id === id) ? "bancos" : "linguagens";
 }
 
@@ -326,6 +312,8 @@ function viewInicio(view) {
       <ol class="road">${LINGUAGENS.map((t, i) => roadItem(t, i + 1)).join("")}</ol>
       <h2>🗄️ Bancos de Dados</h2>
       <ol class="road">${BANCOS.map((t, i) => roadItem(t, i + 1)).join("")}</ol>
+      <h2>🔬 Ciência de Dados <small class="muted">— depois de Python e SQL</small></h2>
+      <ol class="road">${DADOS.map((t, i) => roadItem(t, i + 1)).join("")}</ol>
     </section>
 
     <section class="tip">
@@ -419,7 +407,7 @@ function viewTrilha(id, nivelId = "iniciante") {
   const fxAnterior = $("#fx-host")?.dataset.chave === `${t.id}_${nivel.id}` ? $("#fx-host .fixacao") : null;
 
   $("#view").innerHTML = `
-    <a class="back" href="#/${cat}">← ${cat === "bancos" ? "Bancos de Dados" : "Linguagens"}</a>
+    ${cat === "dados" ? "" : `<a class="back" href="#/${cat}">← ${cat === "bancos" ? "Bancos de Dados" : "Linguagens"}</a>`}
     <header class="track-hero" style="--accent:${t.cor}">
       <div class="track-icon big">${t.icone}</div>
       <div class="grow">
@@ -450,6 +438,8 @@ function viewTrilha(id, nivelId = "iniciante") {
     ${cardExercicio(t, nivel, prog)}
 
     <div id="fx-host"></div>
+
+    ${cat === "dados" ? practiceCards(prog) : ""}
 
     <section class="docs">
       <h2>📚 Onde procurar quando não souber (${esc(t.nome)})</h2>
@@ -877,6 +867,7 @@ function viewSandbox(view, a, b) {
     }
     return montar(view, renderSandbox(view, {
       modo: "topico", lang: s.lang, inicial: s.inicial, entrada: s.entrada, db: s.db,
+      graficos: s.lang === "python" && /matplotlib/.test(s.inicial),
       aba: { css: "css", javascript: "js" }[s.trilha.id],
       titulo: s.topico.titulo,
       subtitulo: `Exemplo de <b>${esc(s.trilha.nome)}</b>. Mude o código à vontade e execute para ver o que acontece.`,
@@ -907,7 +898,7 @@ function viewExercicio(view, exId) {
   const nivel = NIVEIS.find((n) => n.id === nivelId);
   montar(view, renderSandbox(view, {
     modo: "exercicio", lang: ex.lang, inicial: ex.inicial, exercicio: ex, exId,
-    aba: trilhaId === "css" ? "css" : undefined,
+    aba: trilhaId === "css" ? "css" : undefined, graficos: ex.graficos,
     titulo: ex.titulo,
     subtitulo: `Exercício de <b>${esc(t.nome)}</b> — nível ${nivel.nome}`,
     voltar: { href: `#/trilha/${t.id}/${nivel.id}`, texto: `${t.nome} — ${nivel.nome}` },
@@ -926,7 +917,7 @@ function viewExercicioCodigo(view, exId) {
   montar(view, renderSandbox(view, {
     modo: "exercicio", lang: ex.lang, inicial: ex.inicial, exercicio: ex, exId,
     aba: ex.aba || (t.id === "css" ? "css" : undefined),
-    db: ex.db, entrada: ex.entrada,
+    db: ex.db, entrada: ex.entrada, graficos: ex.graficos,
     titulo: ex.titulo,
     subtitulo: `${tipo} · <b>${esc(t.nome)}</b> — ${esc(tp.titulo)} · exercício ${ex.n} de ${total}`
       + (ex.tipo === "completar" ? `<br><span class="small">👉 Clique em cada <span class="lacuna-exemplo">retângulo</span> do código e escreva o que falta (Enter vai para o próximo).</span>` : ""),
@@ -1096,7 +1087,7 @@ function viewDataLab(view, kind, id) {
     subtitulo: exercise ? bilingual("Solve, check and explain what you learned.", "Resolva, verifique e explique o que aprendeu.") : lab.description,
     inicial: exercise ? exercise.initial : lab.code,
     arquivos: DATA_FILES, graficos: true,
-    voltar: { href: "#/dados", texto: "Data Science / Ciência de Dados" },
+    voltar: { href: "#/dados", texto: "Ciência de Dados" },
     chave: "dados_" + kind + "_" + id, nuvem: true,
     exId: exercise?.id,
     resolvido: !!profile.progress?.["dsx_" + id],
@@ -1116,5 +1107,5 @@ function viewDataLab(view, kind, id) {
       (profile.progress ||= {})[key] = new Date();
       if (state.profile === profile) atualizarPontos();
     }
-  }), "Data Science / Ciência de Dados");
+  }), "🔬 Ciência de Dados");
 }

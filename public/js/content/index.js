@@ -9,6 +9,7 @@ import java from "./java.js";
 import cpp from "./cpp.js";
 import sql from "./sql.js";
 import mysql from "./mysql.js";
+import dados from "./dados.js";
 import * as extras from "./extras/index.js";
 import * as iniciante from "./iniciante/index.js";
 
@@ -23,7 +24,8 @@ export const NIVEIS = [
 // Ordem = da mais fácil de aprender (e de ver resultado) até a mais complexa.
 export const LINGUAGENS = [html, css, python, javascript, react, go, csharp, java, cpp];
 export const BANCOS = [sql, mysql];
-export const TRILHAS = [...LINGUAGENS, ...BANCOS];
+export const DADOS = [dados];
+export const TRILHAS = [...LINGUAGENS, ...BANCOS, ...DADOS];
 
 // IDs estáveis de cada tópico: <trilha>_<p|b|i|a><n>, ex.: python_b1
 // Também junta o conteúdo extra de cada trilha (explicação detalhada,

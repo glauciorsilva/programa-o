@@ -12,9 +12,10 @@ import java from "./java.js";
 import cpp from "./cpp.js";
 import sql from "./sql.js";
 import mysql from "./mysql.js";
+import dados from "./dados.js";
 import { CURSO_PYG } from "../pyguia/index.js";
 
-const POR_TRILHA = { html, css, python, javascript, react, go, csharp, java, cpp, sql, mysql };
+const POR_TRILHA = { html, css, python, javascript, react, go, csharp, java, cpp, sql, mysql, dados };
 
 // id do exercício: <topicoId>_<n>, ex.: python_b1_3
 export const EXERCICIOS_CODIGO = {};
