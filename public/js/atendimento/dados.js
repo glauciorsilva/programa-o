@@ -148,7 +148,7 @@ export const MISSOES = [
     checar: (e, ctx) => { const t = chamado(e, 1006); const resp = t.comentarios.find((c) => c.autor === "cliente" && c.em >= ctx.inicio); return [
       item(!!resp, "O cliente respondeu (aguarde alguns segundos)"),
       item(resp && doAgente(t, ctx, true).some((c) => c.em >= resp.em), "Você respondeu depois da mensagem do cliente"),
-      item(doAgente(t, ctx, true).some((c) => /9|15/.test(c.texto)), "A resposta confirma o horário informado (9h às 15h)"),
+      item(doAgente(t, ctx, true).some((c) => /\b9\s*(h|:|horas)?/i.test(c.texto) && /\b15\s*(h|:|horas)?/i.test(c.texto)), "A resposta confirma o horário completo informado (9h às 15h)"),
       item(t.status === "resolvido", "Status Resolvido")
     ]; }
   },
@@ -245,7 +245,7 @@ export function estadoLivre(rnd = Math.random, agora = Date.now()) {
 // Dicas mostradas ao resolver um chamado no modo livre.
 export function avaliarChamado(t) {
   const dicas = [];
-  if (!t.comentarios.some((c) => c.autor !== "cliente" && c.publico)) dicas.push("Resolveu sem responder o cliente publicamente.");
+  if (!t.comentarios.some((c) => c.autor !== "cliente" && c.publico && !c.descricao)) dicas.push("Resolveu sem responder o cliente publicamente.");
   if (!t.tipo) dicas.push("Faltou preencher o Tipo.");
   if (t.ideal?.tipo && t.tipo && t.tipo !== t.ideal.tipo) dicas.push(`Tipo sugerido para este caso: ${t.ideal.tipo}.`);
   if (t.ideal?.prioridade === "urgente" && t.prioridade !== "urgente") dicas.push("Cliente parado: este caso pedia prioridade Urgente.");

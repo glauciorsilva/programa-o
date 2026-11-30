@@ -99,6 +99,9 @@ function montarArea(host, estado, op) {
     </div>`;
   const $ = (s) => host.querySelector(s);
   const salvar = () => op.onMudou?.(estado);
+  // Ao recomeçar, a área antiga é destruída: seus ouvintes saem junto.
+  const ouvintes = new AbortController();
+  const ouvir = (tipo, fn) => host.addEventListener(tipo, fn, { signal: ouvintes.signal });
 
   function desenharVisoes() {
     $(".atd-visoes").innerHTML = `
@@ -238,6 +241,17 @@ function montarArea(host, estado, op) {
     if (msgs) msgs.scrollTop = msgs.scrollHeight;
   }
 
+  // Quando o cliente reabre o chamado, o status do rascunho volta para Aberto (como no Zendesk).
+  function sincronizarStatus(t) {
+    if (!t || ui.tela !== "chamado" || ui.aberto !== t.id) return;
+    const r = rascunhoDe(t);
+    r.status = t.status === "novo" || t.status === "fechado" ? "aberto" : t.status;
+    const sel = host.querySelector(".atd-editor select[name=status]");
+    if (sel) { sel.value = r.status; sel.className = "st-sel st-" + r.status; }
+    const b = host.querySelector(".atd-enviar button b");
+    if (b) b.textContent = nomeStatus(r.status);
+  }
+
   function desenharNovo() {
     $(".atd-main").innerHTML = `
       <form class="atd-novo box" data-f="novo">
@@ -298,7 +312,7 @@ function montarArea(host, estado, op) {
   }
 
   /* ---------- eventos ---------- */
-  host.addEventListener("click", (ev) => {
+  ouvir("click", (ev) => {
     const el = ev.target.closest("[data-a]");
     if (!el || el.tagName === "SELECT" || (el.tagName === "INPUT" && el.type !== "checkbox")) return;
     const a = el.dataset.a;
@@ -332,12 +346,12 @@ function montarArea(host, estado, op) {
     } else if (a === "eventos") { ui.eventos = el.checked; const m = host.querySelector(".atd-msgs"); if (m) { m.innerHTML = htmlConversa(chamado(estado, ui.aberto)); m.scrollTop = m.scrollHeight; } }
   });
 
-  host.addEventListener("input", (ev) => {
+  ouvir("input", (ev) => {
     const f = ev.target.closest("form[data-f=props], form[data-f=editor]");
     if (f) lerRascunho(f);
   });
 
-  host.addEventListener("change", (ev) => {
+  ouvir("change", (ev) => {
     const el = ev.target;
     if (el.dataset.a === "visao-sel") { ui.visao = el.value; ui.tela = "lista"; ui.resultados = null; ui.selecionados.clear(); registrarAbertura(estado, "visao", ui.visao); salvar(); desenhar(); return; }
     if (el.dataset.a === "macro" && el.value) {
@@ -368,7 +382,7 @@ function montarArea(host, estado, op) {
     }
   });
 
-  host.addEventListener("submit", (ev) => {
+  ouvir("submit", (ev) => {
     ev.preventDefault();
     const f = ev.target;
     if (f.classList.contains("atd-busca")) {
@@ -381,6 +395,12 @@ function montarArea(host, estado, op) {
     }
     if (f.dataset.f === "editor") {
       lerRascunho(host.querySelector("[data-f=props]")); lerRascunho(f);
+      // Resposta do cliente que já venceu entra antes da ação do agente (ordem dos fatos).
+      if (processarRespostas(estado).some((x) => x.id === ui.aberto)) {
+        sincronizarStatus(chamado(estado, ui.aberto));
+        op.aviso?.("O cliente acabou de responder e o chamado reabriu. Leia a mensagem e envie de novo.");
+        return;
+      }
       const t = chamado(estado, ui.aberto); const r = rascunhoDe(t);
       const antes = t.status;
       const res = enviar(estado, t.id, { ...r, tags: limparTags(r.tags) });
@@ -434,6 +454,7 @@ function montarArea(host, estado, op) {
       if (m) { m.innerHTML = htmlConversa(t); m.scrollTop = m.scrollHeight; }
       const st = host.querySelector(".atd-tk-st");
       if (st) st.innerHTML = badge(t.status, true);
+      sincronizarStatus(t);
     }
     if (mudaram.length) op.aviso?.(`💬 ${cliente(estado, mudaram[0].solicitante).nome} respondeu o #${mudaram[0].id}${mudaram[0].status === "aberto" ? " e o chamado reabriu" : ""}.`);
     else if (novos) op.aviso?.(`📥 ${novos} chamado(s) novo(s) na fila.`);
@@ -442,7 +463,7 @@ function montarArea(host, estado, op) {
 
   desenhar();
   const irPara = (v) => { ui.visao = v; ui.tela = "lista"; desenhar(); };
-  return { destruir: () => clearInterval(timer), redesenhar: desenhar, irPara, ui };
+  return { destruir: () => { clearInterval(timer); ouvintes.abort(); }, redesenhar: desenhar, irPara, ui };
 }
 
 /* =================== Missão =================== */
@@ -453,14 +474,15 @@ function telaMissao(view, ctx, id) {
   const idx = MISSOES.indexOf(m);
   const prox = MISSOES[idx + 1];
   const feita = () => !!ctx.progresso?.[chaveMissao(m.id)];
-  let sessao = missoesEmAndamento.get(m.id);
+  const chaveSessao = (ctx.uid || "anon") + ":" + m.id; // separa contas que usam o mesmo navegador
+  let sessao = missoesEmAndamento.get(chaveSessao);
   const nova = () => {
     const agora = Date.now();
     const estado = estadoBase(agora);
     m.preparar?.(estado, agora);
     return { estado, inicio: agora };
   };
-  if (!sessao) { sessao = nova(); missoesEmAndamento.set(m.id, sessao); }
+  if (!sessao) { sessao = nova(); missoesEmAndamento.set(chaveSessao, sessao); }
 
   view.innerHTML = `
     <a class="back" href="#/atendimento">← Central de Atendimento</a>
@@ -493,7 +515,7 @@ function telaMissao(view, ctx, id) {
     const b = ev.target.closest("[data-m]");
     if (!b) return;
     if (b.dataset.m === "reset") {
-      sessao = nova(); missoesEmAndamento.set(m.id, sessao);
+      sessao = nova(); missoesEmAndamento.set(chaveSessao, sessao);
       view.querySelector(".atd-check").innerHTML = "";
       montarSessao();
       ctx.aviso?.("Fila reiniciada para esta missão.");
@@ -504,7 +526,12 @@ function telaMissao(view, ctx, id) {
     view.querySelector(".atd-check").innerHTML = res.map((r) => `<li class="${r.ok ? "ok" : "falta"}">${r.ok ? "✅" : "⬜"} ${esc(r.texto)}</li>`).join("") +
       (ok ? `<li class="fim">🎉 Missão concluída!${feita() ? "" : " +15 pts"} ${prox ? `<a href="#/atendimento/m/${prox.id}">Ir para a próxima →</a>` : `<a href="#/atendimento/livre">Agora tente o modo livre →</a>`}</li>` : `<li class="muted small">Ainda falta ${res.filter((r) => !r.ok).length} item(ns). Ajuste e verifique de novo.</li>`);
     if (ok && !feita()) {
-      await ctx.onConcluir?.(m.id);
+      const salvou = await ctx.onConcluir?.(m.id);
+      if (salvou === false) {
+        const fim = view.querySelector(".atd-check .fim");
+        if (fim) fim.textContent = "Missão certa, mas não foi possível salvar. Verifique a internet e clique em Verificar de novo.";
+        return;
+      }
       const h = view.querySelector(".atd-missao h1");
       if (h && !h.textContent.includes("✅")) h.textContent += " ✅";
     }
@@ -522,7 +549,17 @@ function telaLivre(view, ctx) {
   if (!estado?.tickets) estado = estadoLivre();
   let chegada = true;
   let proxChegada = Date.now() + 60e3 + Math.random() * 60e3;
-  const salvar = (e) => { try { localStorage.setItem(chave, JSON.stringify(e)); } catch { /* cheio ou bloqueado */ } };
+  let avisouFalha = false;
+  const salvar = (e) => {
+    // Mantém o plantão leve: guarda no máximo 40 chamados fechados (os mais recentes).
+    const fechados = e.tickets.filter((t) => t.status === "fechado").sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+    if (fechados.length > 40) { const sai = new Set(fechados.slice(40).map((t) => t.id)); e.tickets = e.tickets.filter((t) => !sai.has(t.id)); }
+    try { localStorage.setItem(chave, JSON.stringify(e)); avisouFalha = false; }
+    catch {
+      if (!avisouFalha) ctx.aviso?.("Não foi possível salvar o plantão neste navegador. Ao recarregar, as mudanças podem se perder.");
+      avisouFalha = true;
+    }
+  };
   salvar(estado);
 
   view.innerHTML = `

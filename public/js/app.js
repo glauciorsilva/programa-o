@@ -146,6 +146,8 @@ onAuthStateChanged(auth, async (user) => {
   }
   state.user = user;
   if (!user) {
+    // Encerra a tela aberta (cronômetros do sandbox, plantão da Central de Atendimento…)
+    if (limparTela) { limparTela(); limparTela = null; }
     state.profile = null;
     $("#loading").hidden = true;
     $("#app").hidden = true;
@@ -1040,7 +1042,12 @@ function viewAtendimento(view, sub, id) {
       try {
         await updateDoc(doc(db, "users", state.user.uid), { ["progress." + k]: serverTimestamp() });
       } catch (e) {
+        // Não salvou: desfaz a pontuação para a tela não mostrar algo que some ao recarregar.
         console.error(e);
+        delete prog[k];
+        atualizarPontos();
+        aviso("Não foi possível salvar a missão. Verifique a internet e clique em Verificar de novo.");
+        return false;
       }
     }
   }), "🎧 Central de Atendimento");

@@ -165,4 +165,46 @@ teste("nota pública em vez de interna reprova a missão nota", () => {
   assert.ok(MISSOES.find((m) => m.id === "nota").checar(e, { inicio: T0 }).some((r) => !r.ok));
 });
 
+/* ---------- correções da revisão ---------- */
+teste("criar como Resolvido sem responsável atribui ao agente e herda o grupo", () => {
+  const e = estadoBase(T0);
+  const r = M.criarChamado(e, { nome: "X", assunto: "A", descricao: "B", status: "resolvido" }, "voce", T0);
+  assert.equal(r.chamado.responsavel, "voce");
+  assert.equal(r.chamado.grupo, "Suporte");
+});
+teste("criar como Novo com responsável respeita o Novo", () => {
+  const e = estadoBase(T0);
+  assert.equal(M.criarChamado(e, { nome: "X", assunto: "A", descricao: "B", status: "novo", responsavel: "ana" }, "voce", T0).chamado.status, "novo");
+});
+teste("grupo vem do responsável na criação", () => {
+  const e = estadoBase(T0);
+  assert.equal(M.criarChamado(e, { nome: "X", assunto: "A", descricao: "B", responsavel: "bruno" }, "voce", T0).chamado.grupo, "Financeiro");
+});
+teste("massa com Ninguém não tira chamado do Novo", () => {
+  const e = estadoBase(T0);
+  M.editarEmMassa(e, [1001], { responsavel: "_ninguem", prioridade: "alta" }, "voce", T0);
+  const t = M.chamado(e, 1001);
+  assert.equal(t.status, "novo"); assert.equal(t.responsavel, null); assert.equal(t.prioridade, "alta");
+});
+teste("descrição do chamado não conta como resposta ao cliente", () => {
+  const e = estadoBase(T0);
+  const t = M.criarChamado(e, { nome: "X", assunto: "A", descricao: "B" }, "voce", T0).chamado;
+  assert.ok(avaliarChamado(t).some((d) => /sem responder/.test(d)));
+  const r = M.enviar(e, t.id, { status: "resolvido" }, "voce", T0 + 1);
+  assert.ok(r.avisos.some((a) => /resposta pública/.test(a)));
+});
+teste("missão reabrir exige 9h e 15h", () => {
+  const m = MISSOES.find((x) => x.id === "reabrir");
+  const e = estadoBase(T0); m.preparar(e, T0);
+  M.processarRespostas(e, T0 + 10e3);
+  M.enviar(e, 1006, { texto: "Pronto, sábado às 9h.", status: "resolvido" }, "voce", T0 + 20e3);
+  assert.ok(m.checar(e, { inicio: T0 }).some((r) => !r.ok));
+});
+teste("Resolvidos recentemente mostra só as últimas 24 h", () => {
+  const e = estadoBase(T0);
+  M.enviar(e, 1008, { texto: "ok", status: "resolvido" }, "voce", T0);
+  assert.equal(M.chamadosDaVisao(e, "resolvidos", T0 + 3600e3).length, 1);
+  assert.equal(M.chamadosDaVisao(e, "resolvidos", T0 + 2 * 864e5).length, 0);
+});
+
 console.log(`\n${ok} testes passaram.`);

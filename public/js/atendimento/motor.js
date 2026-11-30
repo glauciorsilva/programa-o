@@ -46,13 +46,13 @@ export const VISOES = [
   { id: "novos", nome: "Chamados novos", filtro: (t) => t.status === "novo" },
   { id: "pendentes", nome: "Chamados pendentes", filtro: (t) => t.status === "pendente" },
   { id: "espera", nome: "Chamados em espera", filtro: (t) => t.status === "espera" },
-  { id: "resolvidos", nome: "Resolvidos recentemente", filtro: (t) => t.status === "resolvido" || t.status === "fechado" }
+  { id: "resolvidos", nome: "Resolvidos recentemente", filtro: (t, agora = Date.now()) => (t.status === "resolvido" || t.status === "fechado") && agora - (t.atualizadoEm || 0) < 864e5 }
 ];
 
-export function chamadosDaVisao(estado, visaoId) {
+export function chamadosDaVisao(estado, visaoId, agora = Date.now()) {
   const v = VISOES.find((x) => x.id === visaoId) || VISOES[0];
   const peso = { urgente: 0, alta: 1, normal: 2, baixa: 3, "": 4 };
-  return estado.tickets.filter(v.filtro)
+  return estado.tickets.filter((t) => v.filtro(t, agora))
     .sort((a, b) => (peso[a.prioridade || ""] - peso[b.prioridade || ""]) || a.criadoEm - b.criadoEm);
 }
 
@@ -98,7 +98,7 @@ export function enviar(estado, id, rascunho, agente = "voce", agora = Date.now()
     avisos.push("Chamado resolvido precisa de responsável: ele foi atribuído a você.");
   }
   if (novo.responsavel && !novo.grupo) novo.grupo = AGENTES.find((a) => a.id === novo.responsavel)?.grupo || "";
-  if (status === "resolvido" && t.status !== "resolvido" && !t.comentarios.some((c) => c.autor !== "cliente" && c.publico) && !(texto && r.publico !== false)) {
+  if (status === "resolvido" && t.status !== "resolvido" && !t.comentarios.some((c) => c.autor !== "cliente" && c.publico && !c.descricao) && !(texto && r.publico !== false)) {
     avisos.push("Boa prática: avise o cliente com uma resposta pública antes de resolver.");
   }
   if (status === "pendente" && !(texto && r.publico !== false)) {
@@ -175,11 +175,14 @@ export function criarChamado(estado, dados, agente = "voce", agora = Date.now())
     cli = { id: "c" + (estado.clientes.length + 1) + "_" + agora.toString(36), nome, email: String(dados.email || "").trim(), tel: String(dados.tel || "").trim(), empresa: String(dados.empresa || "").trim() };
     estado.clientes.push(cli);
   }
-  const status = STATUS_ENVIO.includes(dados.status) ? dados.status : (dados.responsavel ? "aberto" : "novo");
+  const status = dados.status === "novo" || STATUS_ENVIO.includes(dados.status) ? dados.status : (dados.responsavel ? "aberto" : "novo");
+  // Mesma regra do envio: resolvido precisa de responsável.
+  const responsavel = dados.responsavel || (status === "resolvido" ? agente : null);
+  const grupo = dados.grupo || AGENTES.find((a) => a.id === responsavel)?.grupo || "";
   const t = novoTicket(estado, {
     assunto, canal: dados.canal || "telefone", solicitante: cli.id, status,
-    prioridade: dados.prioridade || "", tipo: dados.tipo || "", grupo: dados.grupo || "",
-    responsavel: dados.responsavel || null, tags: limparTags(dados.tags || []),
+    prioridade: dados.prioridade || "", tipo: dados.tipo || "", grupo,
+    responsavel, tags: limparTags(dados.tags || []),
     comentarios: [{ autor: agente, publico: true, texto: descricao, em: agora, descricao: true }]
   }, agora);
   t.criadoPor = agente;
@@ -210,8 +213,9 @@ export function editarEmMassa(estado, ids, campos, agente = "voce", agora = Date
     if (!t) continue;
     if (t.status === "fechado") { erros.push(`#${id} está fechado`); continue; }
     const rasc = {};
+    const atribuiAlguem = !!campos.responsavel && campos.responsavel !== "_ninguem";
     if (campos.status) rasc.status = campos.status;
-    else rasc.status = t.status === "novo" ? (campos.responsavel ? "aberto" : "novo") : t.status;
+    else rasc.status = t.status === "novo" ? (atribuiAlguem ? "aberto" : "novo") : t.status;
     if (campos.responsavel !== undefined && campos.responsavel !== "") rasc.responsavel = campos.responsavel === "_ninguem" ? null : campos.responsavel;
     if (campos.grupo) rasc.grupo = campos.grupo;
     if (campos.prioridade) rasc.prioridade = campos.prioridade;
