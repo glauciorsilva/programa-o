@@ -221,3 +221,14 @@ node tests/data-science.mjs
 ```
 
 O teste executa todas as soluções e os verificadores no Python, rejeita respostas incorretas e confere os três laboratórios locais. A integração visual Pyodide e a coleta HTTP precisam de internet no navegador. O fluxo de publicação permanece: PR → prévia Firebase; merge em `main` → produção.
+
+## 🎧 Central de Atendimento (simulador estilo Zendesk)
+
+Réplica de treino do painel de agente do **Zendesk**, a referência da Central de Atendimento da Eternize (rota `#/atendimento`). Os clientes e chamados são fictícios e nenhuma mensagem sai do simulador.
+
+- **Painel do agente:** visualizações com contagem, lista com status (N/A/P/E/R), busca (número, nome, e-mail, assunto ou tag), chamado com propriedades (responsável, grupo, tipo, prioridade, tags), resposta pública × observação interna, macros, "Enviar como <status>", eventos de auditoria, criação de chamado e edição em massa.
+- **Regras do Zendesk:** enviar tira do Novo; resolver exige responsável; resposta do cliente reabre Pendente, Em espera e Resolvido; Fechado não aceita alteração.
+- **12 missões** com correção automática (`#/atendimento/m/<id>`), 15 pts cada, salvas em `progress.atd_<id>`.
+- **Modo livre** (`#/atendimento/livre`): plantão com clientes sorteados, chamados chegando e clientes que respondem; dicas ao resolver. Fica salvo no navegador (`localStorage`).
+- Arquivos: `public/js/atendimento/motor.js` (regras), `dados.js` (fila, macros, missões), `view.js` (tela), `public/css/atendimento.css`.
+- Testes: `node tests/atendimento.mjs`.

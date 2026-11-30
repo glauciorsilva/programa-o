@@ -25,6 +25,7 @@ import { CURSO_SQLG } from "./content/sqlguia/index.js";
 import { CURSO_PYG } from "./content/pyguia/index.js";
 import { CURSO_AWSG } from "./content/awsguia/index.js";
 import { renderGuia, chaveGuia } from "./guias.js";
+import { renderAtendimento, chaveMissao, MISSOES as MISSOES_ATD } from "./atendimento/view.js";
 import {
   $, $$, esc, clock, human, stars, topicosDa, progressoPorTrilha, progressoGeral,
   serieDiaria, barChart, progressBar, progressoExercicios, resumoFixacao, progressoSQLP, progressoCodigo, progressoLicoes, fmt
@@ -251,6 +252,7 @@ function render() {
     sqlguia: () => viewSQLGuia(view, a),
     pyguia: () => viewGuia(view, CURSO_PYG, a),
     awsguia: () => viewGuia(view, CURSO_AWSG, a),
+    atendimento: () => viewAtendimento(view, a, b),
     admin: () => viewAdmin(a)
   };
   (telas[rota] || viewInicio)(view);
@@ -328,6 +330,7 @@ function viewInicio(view) {
         <li>Em caso de ainda haver dúvida, <b>pesquise o termo na internet</b>. Saber pesquisar faz parte do trabalho de quem programa.</li>
         <li>Para treinar SQL de verdade, faça a trilha interativa <a href="#/sqlpratica"><b>🧩 SQL na Prática</b></a>: 18 lições com banco de dados rodando no navegador.</li>
         <li><b>Guias de A a Z</b>, com explicação e prática em cada tópico: <a href="#/sqlguia"><b>📘 SQL de A a Z</b></a>, <a href="#/pyguia"><b>🐍 Python de A a Z</b></a> e <a href="#/awsguia"><b>☁️ AWS de A a Z</b></a>.</li>
+        <li>Para treinar atendimento ao cliente, use a <a href="#/atendimento"><b>🎧 Central de Atendimento</b></a>: um simulador no estilo Zendesk com missões e um modo livre de plantão.</li>
         <li>No fim de cada nível há um <b>🏋️ exercício prático</b> com correção automática. Use o <a href="#/sandbox">🧪 Sandbox</a> para testar suas próprias ideias.</li>
         <li>Marque <b>“Concluí”</b> para acompanhar sua evolução. O cronômetro no topo soma seu tempo de estudo.</li>
         <li>Sugestão de caminho: <b>HTML → CSS → JavaScript → React</b> (front-end) ou <b>Python → SQL → MySQL</b> (dados/back-end).</li>
@@ -708,6 +711,7 @@ function viewProgresso(view) {
       <div class="stat"><small>Exercícios resolvidos</small><strong>${progressoExercicios(prog).feitos}/${progressoExercicios(prog).total}</strong></div>
       <div class="stat"><small>Exercícios de código</small><strong>${progressoCodigo(prog).feitos}/${progressoCodigo(prog).total}</strong></div>
       <div class="stat"><small>SQL na Prática</small><strong>${progressoSQLP(prog).feitos}/${progressoSQLP(prog).total}</strong></div>
+      <div class="stat"><small>Central de Atendimento</small><strong>${MISSOES_ATD.filter((m) => prog[chaveMissao(m.id)]).length}/${MISSOES_ATD.length}</strong></div>
       ${[CURSO_SQLG, CURSO_PYG, CURSO_AWSG].map((cu) => {
         const p = progressoLicoes(prog, cu.licoes, cu.chave || ((x) => chaveGuia(cu, x)));
         return `<div class="stat"><small>${esc(cu.nomeCurto)}</small><strong>${p.feitos}/${p.total}</strong></div>`;
@@ -1018,6 +1022,28 @@ function viewSQLPratica(view, licaoId) {
       }
     }
   }), "🧩 SQL na Prática");
+}
+
+/* =================== Central de Atendimento (simulador estilo Zendesk) =================== */
+
+function viewAtendimento(view, sub, id) {
+  montar(view, renderAtendimento(view, sub, id, {
+    uid: state.user.uid,
+    progresso: state.profile.progress || {},
+    aviso,
+    onConcluir: async (missao) => {
+      const k = chaveMissao(missao);
+      const prog = (state.profile.progress ||= {});
+      if (prog[k]) return;
+      prog[k] = new Date();
+      atualizarPontos();
+      try {
+        await updateDoc(doc(db, "users", state.user.uid), { ["progress." + k]: serverTimestamp() });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }), "🎧 Central de Atendimento");
 }
 
 /* =================== Admin =================== */
