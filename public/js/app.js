@@ -9,6 +9,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { LINGUAGENS, BANCOS, DADOS, TRILHAS, NIVEIS } from "./content/index.js";
 import { GUIA_PESQUISA } from "./content/guia.js";
+import { FCC_LINKS, FCC_TRILHAS, FCC_SECOES } from "./content/freecodecamp.js";
 import { StudyTimer } from "./timer.js";
 import { renderAdmin } from "./admin.js";
 import { EXERCICIOS } from "./content/exercicios.js";
@@ -247,6 +248,7 @@ function render() {
     dados: () => viewTrilha("dados", a),
     dadoslab: () => viewDataLab(view, a, b),
     pesquisar: viewPesquisar,
+    freecodecamp: viewFreeCodeCamp,
     progresso: viewProgresso,
     sandbox: () => viewSandbox(view, a, b),
     exercicio: () => viewExercicio(view, a),
@@ -448,7 +450,7 @@ function viewTrilha(id, nivelId = "iniciante") {
 
     <section class="docs">
       <h2>📚 Onde procurar quando não souber (${esc(t.nome)})</h2>
-      <ul>${t.docs.map((d) => `<li><a href="${d.url}" target="_blank" rel="noopener">${esc(d.nome)}</a>${d.desc ? ` — <span class="muted">${d.desc}</span>` : ""}</li>`).join("")}</ul>
+      <ul>${t.docs.map((d) => `<li><a href="${d.url}" target="_blank" rel="noopener">${esc(d.nome)}</a>${d.desc ? ` — <span class="muted">${d.desc}</span>` : ""}</li>`).join("")}${FCC_TRILHAS[t.id] ? `<li><a href="${FCC_TRILHAS[t.id].url}" target="_blank" rel="noopener">freeCodeCamp</a> — <span class="muted">${esc(FCC_TRILHAS[t.id].oque)} (<a href="#/freecodecamp">como usar</a>)</span></li>` : ""}</ul>
     </section>
 
     <nav class="level-nav">
@@ -697,6 +699,43 @@ function viewPesquisar(view) {
         ${s.crianca ? `<p class="kid-inline">💡 ${s.crianca}</p>` : ""}
         ${s.html}
       </section>`).join("")}`;
+}
+
+function viewFreeCodeCamp(view) {
+  const linhas = TRILHAS.filter((t) => FCC_TRILHAS[t.id]).map((t) => {
+    const f = FCC_TRILHAS[t.id];
+    return `<tr>
+      <td><a href="#/trilha/${t.id}">${t.emoji ? t.emoji + " " : ""}${esc(t.nome)}</a></td>
+      <td>${esc(f.oque)}</td>
+      <td><a href="${f.url}" target="_blank" rel="noopener">${f.tipo === "video" ? "▶ Vídeos" : "💻 Praticar"}</a></td>
+    </tr>`;
+  }).join("");
+  view.innerHTML = `
+    <h1>🎓 freeCodeCamp</h1>
+    <p class="muted">Um complemento <b>gratuito</b> para praticar mais o que você estuda aqui. O ProgrTotal é a porta de entrada; o freeCodeCamp dá repetição, projetos e certificados.</p>
+    ${FCC_SECOES.map((s) => `
+      <section class="box guide">
+        <h2>${s.titulo}</h2>
+        ${s.html}
+      </section>`).join("")}
+    <section class="box">
+      <h2>Onde praticar cada trilha</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Trilha</th><th>No freeCodeCamp</th><th></th></tr></thead>
+        <tbody>${linhas}</tbody>
+      </table></div>
+      <p class="muted">Os nomes dos cursos mudam com o tempo. Se não achar, procure o assunto na página de cursos.</p>
+    </section>
+    <section class="docs">
+      <h2>🔗 Links</h2>
+      <ul>
+        <li><a href="${FCC_LINKS.learn}" target="_blank" rel="noopener">Cursos (currículo)</a> — <a href="${FCC_LINKS.learnPt}" target="_blank" rel="noopener">versão em português</a></li>
+        <li><a href="${FCC_LINKS.artigosPt}" target="_blank" rel="noopener">Artigos em português</a></li>
+        <li><a href="${FCC_LINKS.youtube}" target="_blank" rel="noopener">Canal no YouTube</a></li>
+        <li><a href="${FCC_LINKS.forum}" target="_blank" rel="noopener">Fórum</a></li>
+        <li><a href="${FCC_LINKS.github}" target="_blank" rel="noopener">Código no GitHub</a></li>
+      </ul>
+    </section>`;
 }
 
 function viewProgresso(view) {
