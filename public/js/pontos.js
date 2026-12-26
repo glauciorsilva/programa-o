@@ -12,7 +12,8 @@ export const REGRAS = [
   { id: "dados", nome: "Exercício de Ciência de Dados", pts: 25, icone: "🔬" },
   { id: "sqlp", nome: "Lição do SQL na Prática", pts: 10, icone: "🧩" },
   { id: "guia", nome: "Lição dos guias de A a Z (SQL, Python, AWS)", pts: 10, icone: "📘" },
-  { id: "atendimento", nome: "Missão da Central de Atendimento", pts: 15, icone: "🎧" }
+  { id: "atendimento", nome: "Missão da Central de Atendimento", pts: 15, icone: "🎧" },
+  { id: "analista", nome: "Tarefa da trilha Analista de Dados", pts: 10, icone: "📊" }
 ];
 export const PTS = Object.fromEntries(REGRAS.map((r) => [r.id, r.pts]));
 
@@ -43,6 +44,7 @@ export function calcularPontos(progress = {}, fixacao = {}) {
     else if (k.startsWith("sqlp_")) qtd.sqlp++;
     else if (/^(sqlg|pyg|awsg)_/.test(k)) qtd.guia++;
     else if (k.startsWith("atd_")) qtd.atendimento++;
+    else if (k.startsWith("anl_")) qtd.analista++;
     else qtd.topico++;
   }
   for (const f of Object.values(fixacao || {})) qtd.fixacao += f?.melhor || 0;

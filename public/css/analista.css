@@ -1,0 +1,53 @@
+/* Trilha Analista de Dados (#/analista) */
+.anl h1 small { font-size: .55em; font-weight: 500; }
+.anl-crono { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.anl-crono input[type="date"] { margin-left: 6px; padding: .35em .5em; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.anl-status { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--work); }
+.anl-timeline { display: grid; gap: 10px; margin: 14px 0; }
+.anl-bloco { display: grid; grid-template-columns: 110px 1fr; gap: 14px; text-decoration: none; color: inherit; background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--accent); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); transition: transform .15s; }
+.anl-bloco:hover { transform: translateY(-2px); }
+.anl-bloco.atual { outline: 2px solid var(--accent); }
+.anl-bloco-sem { font-weight: 700; color: var(--accent); line-height: 1.3; }
+.anl-bloco-sem small { font-weight: 500; color: var(--muted); }
+.anl-bloco-corpo { display: grid; gap: 6px; }
+.anl-bloco-corpo h3 { margin: 0; font-size: 1.05rem; }
+.anl-bloco-corpo p { margin: 0; color: var(--muted); font-size: .92rem; }
+.anl-arquivos { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.anl-arquivos li { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.anl-baixar { display: flex; gap: 6px; flex-wrap: wrap; }
+.anl-licao { border-top: 1px solid var(--border); padding: 8px 0; }
+.anl-licao:first-of-type { border-top: 0; }
+.anl-licao > summary { cursor: pointer; font-weight: 600; }
+.anl-licao > div { padding: 6px 0 0; }
+.anl-tab { border-collapse: collapse; width: 100%; font-size: .9rem; margin: 8px 0; }
+.anl-tab th, .anl-tab td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.anl-tab th { background: var(--surface-2); }
+.anl pre { background: var(--code-bg); color: var(--code-text); padding: 10px 12px; border-radius: 10px; overflow-x: auto; font-size: .85rem; }
+.anl-tarefas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.anl-tarefa { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.anl-tarefa.ok { border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+.anl-tarefa > details > summary, .anl-link { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; list-style: none; text-decoration: none; color: inherit; }
+.anl-tarefa > details > summary::-webkit-details-marker { display: none; }
+.anl-t-num { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 99px; background: var(--surface-2); font-size: .8rem; font-weight: 700; }
+.anl-t-tit { flex: 1; font-weight: 600; }
+.anl-tag { font-size: .72rem; padding: 2px 8px; border-radius: 99px; background: var(--accent, var(--primary)); color: #fff; }
+.anl-ir { color: var(--primary); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+.anl-t-corpo { padding: 0 14px 14px; }
+.anl-passos { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; margin: 8px 0; }
+.anl-passos summary { cursor: pointer; font-weight: 600; }
+.anl-resp { display: grid; gap: 8px; margin-top: 10px; }
+.anl-resp label { display: grid; gap: 4px; font-weight: 600; }
+.anl-resp input { max-width: 240px; padding: .45em .6em; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.anl-resp .btn { justify-self: start; }
+.anl-resp { grid-template-columns: auto; }
+.anl-feedback:empty { display: none; }
+.anl-feedback { padding: 8px 10px; border-radius: 8px; font-size: .92rem; }
+.anl-feedback.ok { background: #e3f6ea; color: #14532d; }
+.anl-feedback.erro { background: var(--warn-bg); border: 1px solid var(--warn-border); }
+@media (prefers-color-scheme: dark) { .anl-feedback.ok { background: #12301f; color: #b9f0cf; } }
+.anl-conferir { margin-top: 10px; }
+.anl-conferir ul { list-style: none; padding: 0; margin: 6px 0 10px; display: grid; gap: 4px; }
+.anl-nav { display: flex; justify-content: space-between; gap: 10px; margin: 18px 0; }
+.anl-esquema { margin-top: 8px; font-size: .9rem; }
+.anl-esquema summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 600px) { .anl-bloco { grid-template-columns: 1fr; gap: 6px; } }

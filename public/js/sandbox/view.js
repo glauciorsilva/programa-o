@@ -342,7 +342,7 @@ export async function renderSandbox(view, opcoes, ctx) {
         codigo: lerCodigo(),
         entrada: $("#sbx-entrada", view)?.value,
         arquivos: opcoes.lang === "python" ? arquivosCsv : undefined,
-        db: opcoes.db,
+        db: opcoes.db, seed: opcoes.seed,
         arquivos: opcoes.arquivos, graficos: opcoes.graficos,
         ...opcoesTeste
       }, (ev) => {

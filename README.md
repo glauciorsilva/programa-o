@@ -232,3 +232,23 @@ Réplica de treino do painel de agente do **Zendesk**, a referência da Central 
 - **Modo livre** (`#/atendimento/livre`): plantão com clientes sorteados, chamados chegando e clientes que respondem; dicas ao resolver. Fica salvo no navegador (`localStorage`).
 - Arquivos: `public/js/atendimento/motor.js` (regras), `dados.js` (fila, macros, missões), `view.js` (tela), `public/css/atendimento.css`.
 - Testes: `node tests/atendimento.mjs`.
+
+## 📊 Analista de Dados (trilha de 12 semanas)
+
+Trilha no seu ritmo (rota `#/analista`), no formato "até março": 6 blocos de 2 semanas, cerca de 80% prática, todos usando a mesma base fictícia da rede **Dado Certo Utilidades** (6 lojas, 965 vendas de jul/2025 a jun/2026, produtos, clientes e metas).
+
+| Semanas | Bloco | Tarefas | Como é corrigido |
+|---|---|---|---|
+| 1-2 | Excel | 32 | Resposta digitada conferida na hora, ou lista de conferência |
+| 3-4 | SQL | 45 | Sandbox SQL com o banco da trilha e correção automática |
+| 5-6 | Google Sheets | 21 | Resposta digitada ou lista de conferência |
+| 7-8 | Tableau | 37 | Resposta digitada ou lista de conferência |
+| 9-10 | Power BI | 26 | Resposta digitada ou lista de conferência |
+| 11-12 | Python Análise de Dados | 41 | Sandbox Python (pandas/matplotlib) com testes |
+
+- Cada bloco tem teoria curta, a seção **No mercado** (o que vagas e entrevistas pedem) e um projeto final para o portfólio.
+- Cronograma com data de início (salva no navegador), semana atual e término previsto.
+- Arquivos para baixar em dois formatos: **Excel (BR)** (`;` e vírgula decimal) e **CSV padrão**.
+- Progresso em `progress.anl_<id>`, 10 pts por tarefa.
+- Arquivos: `public/js/analista/base.js` (base gerada de forma determinística, CSVs e banco SQL), um arquivo por bloco (`excel.js`, `sql.js`, `sheets.js`, `tableau.js`, `powerbi.js`, `python.js`), `index.js`, `view.js` e `public/css/analista.css`.
+- Testes: `node tests/analista.mjs` (o SQL roda se o pacote `sql.js` estiver instalado; o Python precisa de pandas e matplotlib).
