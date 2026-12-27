@@ -30,6 +30,26 @@ for (const b of BLOCOS) {
 assert.equal(BASE.vendas.length, 965, "a base é determinística");
 console.log(`✔ estrutura: ${TOTAL_TAREFAS} tarefas, ${respostas} respostas conferidas automaticamente`);
 
+// Planilha do site: cada solução chega na resposta, e o modelo de "completar" (com lacunas) ainda não.
+const { PLANILHAS } = await import("../public/js/planilha/tarefas.js");
+const { criarPasta, aplicar } = await import("../public/js/planilha/pasta.js");
+const { confereValor } = await import("../public/js/analista/conferir.js");
+for (const [id, spec] of Object.entries(PLANILHAS)) {
+  const t = TAREFAS[id];
+  assert.ok(t?.resposta, `${id}: a tarefa precisa de resposta`);
+  for (const modo of ["solucao", "completar"]) {
+    const p = criarPasta(spec.abas, t.pergunta);
+    aplicar(p, spec.inicio);
+    aplicar(p, spec[modo]);
+    const v = p.valor("Respostas", "B2");
+    const certo = typeof v === "number" && confereValor(t.resposta, v);
+    if (modo === "solucao") assert.ok(certo, `${id}: a solução da planilha deu ${v?.tipo || v}`);
+    else assert.ok(!certo || Object.values(spec.completar).some((f) => /_{4,}/.test(f)), `${id}: o modelo de completar já está certo`);
+    if (modo === "completar") assert.ok(Object.values(spec.completar).some((f) => /_{4,}/.test(f)), `${id}: o modelo precisa de lacunas ____`);
+  }
+}
+console.log(`✔ planilha do site: ${Object.keys(PLANILHAS).length} tarefas de Excel e Sheets com solução conferida`);
+
 // SQL: todas as soluções rodam no banco da trilha e devolvem uma tabela.
 let initSqlJs = null;
 try { initSqlJs = (await import("sql.js")).default; } catch { /* opcional */ }
@@ -37,11 +57,15 @@ if (initSqlJs) {
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec(SEED_ANALISTA);
+  // Resultado esperado de cada solução: número de linhas e soma dos números (confere se nada mudou sem querer).
+  const ESPERADO = {"sq01":[6,21],"sq02":[20,1365.4],"sq03":[5,75.5],"sq04":[84,52101.94],"sq05":[120,71108.21],"sq06":[4,188.7],"sq07":[5,396],"sq08":[212,134135.31],"sq09":[8,0],"sq10":[20,1696.8],"sq11":[1,965],"sq12":[1,121980.73],"sq13":[1,0],"sq14":[20,0],"sq15":[4,121854.46],"sq16":[6,122840.46],"sq17":[14,1603],"sq18":[12,121854.46],"sq19":[4,122819.76],"sq20":[1,148],"sq21":[2,3.9],"sq22":[1,283],"sq23":[3,6602.02],"sq24":[2,2014.13],"sq25":[5,121854.46],"sq26":[30,121854.46],"sq27":[2,214],"sq28":[20,57319.46],"sq29":[5,236.4],"sq30":[8,93380.15],"sq31":[5,93528.15],"sq32":[6,35668.21],"sq33":[1,32],"sq34":[10,16035.25],"sq35":[86,6445],"sq36":[6,121875.46],"sq37":[5,100],"sq38":[12,898697.65],"sq39":[12,121933.96],"sq40":[6,25429.74],"sq41":[7,121854.46],"sq42":[9,148],"sq43":[1,100],"sq44":[20,0],"sq45":[4,179863.35]};
   for (const t of BLOCOS[1].tarefas) {
     const r = db.exec(t.solucao).pop();
     assert.ok(r && r.values.length, `${t.id}: a solução não devolveu linhas`);
+    const soma = Math.round(r.values.flat().filter((v) => typeof v === "number").reduce((x, v) => x + v, 0) * 100) / 100;
+    assert.deepEqual([r.values.length, soma], ESPERADO[t.id], `${t.id}: o resultado da solução mudou`);
   }
-  console.log("✔ SQL: 45 soluções rodam no banco da trilha");
+  console.log("✔ SQL: 45 soluções rodam no banco da trilha e dão o resultado esperado");
 } else console.log("… SQL pulado (instale sql.js para testar)");
 
 // Python: cada solução passa no próprio teste e o código inicial não passa.

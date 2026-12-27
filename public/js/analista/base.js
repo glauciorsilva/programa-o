@@ -105,6 +105,11 @@ function gerar() {
     linhas.sort((a, b) => a.data.localeCompare(b.data));
     for (const l of linhas) vendas.push({ id: id++, ...l });
   }
+  // Ninguém compra antes de se cadastrar: o cadastro vai, no máximo, até a primeira compra.
+  for (const v of vendas) {
+    const c = v.cliente_id && clientes[v.cliente_id - 1];
+    if (c && c.cadastro > v.data) c.cadastro = v.data;
+  }
   // Metas mensais por loja: perto do realizado, para algumas lojas baterem e outras não.
   const metas = [];
   for (const [mes] of MESES) {

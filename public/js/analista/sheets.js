@@ -134,7 +134,7 @@ export const SHEETS = {
       pergunta: "Qual a soma das quantidades?", resposta: { tipo: "inteiro", calc: () => unicos().reduce((s, b) => s + parseInt(b.quantidade, 10), 0) } },
     { id: "gs17", titulo: "Datas em formatos misturados", arquivos: ["vendas_bruto"],
       enunciado: "Algumas datas estão como <code>03/07/2025</code> e outras como <code>2025-07-03</code>. Crie uma coluna de data padronizada e conte as vendas de 2026 (sem repetição).",
-      passos: "<code>=SE(ÉNÚM(LOCALIZAR(\"/\"; B2)); DATA(ÍNDICE(SPLIT(B2;\"/\");3); ÍNDICE(SPLIT(B2;\"/\");2); ÍNDICE(SPLIT(B2;\"/\");1)); DATEVALUE(B2))</code>. Depois <code>=CONT.SES(H2:H; \"&gt;=\"&amp;DATA(2026;1;1))</code>.",
+      passos: "<code>=SE(ÉNÚM(LOCALIZAR(\"/\"; B2)); DATA(ÍNDICE(SPLIT(B2;\"/\");1;3); ÍNDICE(SPLIT(B2;\"/\");1;2); ÍNDICE(SPLIT(B2;\"/\");1;1)); DATEVALUE(B2))</code>. Depois <code>=CONT.SES(H2:H; \"&gt;=\"&amp;DATA(2026;1;1))</code>.",
       pergunta: "Quantas vendas sem repetição são de 2026?", resposta: { tipo: "inteiro", calc: () => unicos().filter((b) => ano(b.data) === "2026").length } },
     { id: "gs18", titulo: "SPARKLINE: tendência por loja", arquivos: ["vendas"],
       enunciado: "Monte uma tabela com as lojas nas linhas, os 12 meses nas colunas (SOMASES) e uma coluna final com <code>SPARKLINE</code>.",
