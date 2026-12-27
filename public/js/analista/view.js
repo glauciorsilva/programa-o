@@ -1,6 +1,8 @@
 // Tela da trilha Analista de Dados (rota #/analista).
 import { BLOCOS, TAREFAS, TOTAL_TAREFAS, chaveTarefa, progressoAnalista } from "./index.js";
 import { ARQUIVOS_INFO, ARQUIVOS_PY, SEED_ANALISTA, csv } from "./base.js";
+import { confere, mostraResposta } from "./conferir.js";
+import { PLANILHAS } from "../planilha/tarefas.js";
 
 export { BLOCOS, TAREFAS, TOTAL_TAREFAS, chaveTarefa, progressoAnalista };
 
@@ -20,20 +22,21 @@ function lerInicio(uid) {
     return null;
   }
 }
+const dataLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function proximaSegunda() {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
   d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
-  return d.toISOString().slice(0, 10);
+  return dataLocal(d);
 }
+// Dias de calendário entre duas datas, sem depender de fuso ou horário de verão.
+const diaNum = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
 function cronograma(inicio) {
   if (!inicio) return null;
   const ini = new Date(inicio + "T12:00:00");
   const fim = new Date(ini);
   fim.setDate(fim.getDate() + 12 * 7 - 1);
-  const hoje = new Date();
-  hoje.setHours(12, 0, 0, 0);
-  const semana = Math.floor((hoje - ini) / (7 * 864e5)) + 1;
+  const semana = Math.floor((diaNum(new Date()) - diaNum(ini)) / 7) + 1;
   return { ini, fim, semana };
 }
 const inicioSemana = (c, n) => { const d = new Date(c.ini); d.setDate(d.getDate() + (n - 1) * 7); return d; };
@@ -124,7 +127,8 @@ function telaInicio(view, ctx) {
     <section class="box">
       <h2>🧭 Como funciona</h2>
       <ul>
-        <li><b>Excel, Google Sheets, Tableau e Power BI:</b> você baixa os arquivos, faz a tarefa na ferramenta e digita a resposta aqui. O ProgrTotal confere na hora. As tarefas de construção (gráficos, painéis) têm uma lista de conferência.</li>
+        <li><b>Excel e Google Sheets:</b> a maioria das tarefas tem a <b>planilha do site</b>, já carregada com os dados, para você completar a fórmula ou fazer do zero, com correção na hora. Se preferir, faça no Excel ou no Sheets e digite a resposta.</li>
+        <li><b>Tableau e Power BI:</b> você baixa os arquivos, faz a tarefa no programa e digita a resposta aqui, que o ProgrTotal confere. As tarefas de construção (gráficos, painéis) têm uma lista de conferência.</li>
         <li><b>SQL e Python:</b> rodam aqui mesmo, no navegador, com correção automática, dica e solução.</li>
         <li>Cada bloco tem <b>teoria curta</b>, a seção <b>No mercado</b> (o que as vagas e entrevistas pedem) e um <b>projeto final</b> para o portfólio.</li>
         <li>Os números são os mesmos em todas as ferramentas: o faturamento que você acha no Excel é o mesmo do SQL, do Power BI e do Python. Isso ajuda a conferir seu trabalho.</li>
@@ -141,37 +145,14 @@ function telaInicio(view, ctx) {
   view.querySelector("#anl-salvar-inicio").addEventListener("click", () => {
     const v = view.querySelector("#anl-inicio").value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return ctx.aviso?.("Escolha uma data válida.");
-    try { localStorage.setItem(chaveInicio(ctx.uid), v); } catch { /* sem armazenamento */ }
+    try { localStorage.setItem(chaveInicio(ctx.uid), v); } catch {
+      return ctx.aviso?.("Este navegador não deixou salvar a data. Ela vale só enquanto a página estiver aberta.");
+    }
     telaInicio(view, ctx);
   });
 }
 
 /* =================== Página de um bloco =================== */
-
-function parseNumero(txt) {
-  let s = String(txt || "").replace(/R\$|%|\s/g, "");
-  if (!s) return NaN;
-  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (s.includes(",")) s = s.replace(",", ".");
-  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
-  return Number(s);
-}
-
-function confere(resp, txt) {
-  const x = parseNumero(txt);
-  if (!Number.isFinite(x)) return false;
-  const e = resp.calc();
-  if (resp.tipo === "inteiro") return Math.round(x) === Math.round(e) && Math.abs(x - e) < 0.5;
-  if (resp.tipo === "pct") return Math.abs(x - e) <= 0.15 || (Math.abs(x) <= 1.5 && Math.abs(x * 100 - e) <= 0.15);
-  return Math.abs(x - e) <= Math.max(0.02, Math.abs(e) * 0.0005);
-}
-
-function mostraResposta(resp) {
-  const e = resp.calc();
-  if (resp.tipo === "inteiro") return String(Math.round(e));
-  if (resp.tipo === "pct") return e.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
-  return "R$ " + e.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function cartaoTarefa(t, prog) {
   const ok = feita(prog, t.id);
@@ -190,6 +171,7 @@ function cartaoTarefa(t, prog) {
     <div class="anl-t-corpo">
       <p>${t.enunciado}</p>
       ${t.arquivos?.length ? `<p class="small muted">Arquivos: ${t.arquivos.map((a) => `<code>${a}.csv</code>`).join(", ")} (baixe na seção Arquivos acima).</p>` : ""}
+      ${PLANILHAS[t.id] ? `<p class="anl-planilha"><a class="btn tiny primary" href="#/analista/p/${t.id}">🧮 Fazer na planilha do site</a> <small class="muted">completar ou do zero, com correção na hora. Ou faça no ${t.bloco.id === "sheets" ? "Google Sheets" : "Excel"} e digite a resposta abaixo.</small></p>` : ""}
       ${t.passos ? `<details class="anl-passos"><summary>💡 Como fazer</summary><p>${t.passos}</p></details>` : ""}
       ${t.resposta ? `
         <div class="anl-resp">
@@ -239,6 +221,13 @@ function telaBloco(view, b, ctx) {
       <p>O banco${b.id === "python" ? " (arquivos <code>vendas.csv</code>, <code>produtos.csv</code>, <code>lojas.csv</code>, <code>clientes.csv</code>, <code>metas.csv</code> e <code>vendas_bruto.csv</code>)" : " (tabelas <code>vendas</code>, <code>produtos</code>, <code>lojas</code>, <code>clientes</code> e <code>metas</code>)"} já está carregado no editor de cada tarefa. Quer praticar no seu computador também? Baixe os CSVs:</p>
       ${listaArquivos(["vendas", "produtos", "lojas", "clientes", "metas"].concat(b.id === "python" ? ["vendas_bruto"] : []))}
     </section>`}
+
+    ${b.id === "excel" || b.id === "sheets" ? `<section class="box">
+      <h2>🧮 Planilha do site</h2>
+      <p>${b.tarefas.filter((t) => PLANILHAS[t.id]).length} tarefas deste bloco podem ser feitas aqui mesmo, numa planilha já carregada com os dados: escolha <b>Completar</b> (a fórmula vem com lacunas ____) ou <b>Do zero</b>, e a correção é na hora. As fórmulas são as do Excel em português (SOMASE, PROCV, PROCX, SE…) e as do Sheets (FILTER, UNIQUE, ARRAYFORMULA, REGEXEXTRACT).</p>
+      <p><a class="btn tiny" href="#/analista/p/livre">Abrir a planilha livre</a> <small class="muted">todas as abas, sem correção, para treinar à vontade.</small></p>
+      <p class="small muted">Tabela dinâmica, gráficos, QUERY e Power Query não existem na planilha do site: essas tarefas continuam no Excel ou no Google Sheets.</p>
+    </section>` : ""}
 
     ${semanas.map(({ s, lista }) => `
       <section class="box">
@@ -354,6 +343,15 @@ export function opcoesSandbox(id, prog = {}) {
     chave: chaveTarefa(id),
     nuvem: true
   };
+}
+
+export function proximoDaTarefa(id) {
+  const t = TAREFAS[id];
+  if (!t) return null;
+  const prox = t.bloco.tarefas[t.bloco.tarefas.indexOf(t) + 1];
+  if (!prox) return { href: `#/analista/${t.bloco.id}`, texto: "Voltar ao bloco" };
+  if (PLANILHAS[prox.id]) return { href: `#/analista/p/${prox.id}`, texto: "Próxima tarefa" };
+  return { href: prox.tipo === "manual" ? `#/analista/${t.bloco.id}/${prox.id}` : `#/analista/t/${prox.id}`, texto: "Próxima tarefa" };
 }
 
 /* =================== Entrada =================== */

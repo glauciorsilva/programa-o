@@ -51,3 +51,35 @@
 .anl-esquema { margin-top: 8px; font-size: .9rem; }
 .anl-esquema summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 600px) { .anl-bloco { grid-template-columns: 1fr; gap: 6px; } }
+
+/* Planilha do site */
+.pl-modos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pl { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.pl-formula { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.pl-nome { min-width: 92px; font-family: ui-monospace, monospace; font-size: .85rem; font-weight: 700; }
+.pl-fx { font-style: italic; color: var(--muted); }
+.pl-formula input { flex: 1; padding: .4em .5em; border: 1px solid var(--border); border-radius: 6px; font: .92rem ui-monospace, monospace; background: var(--surface); color: var(--text); }
+.pl-formula input[readonly] { opacity: .7; }
+.pl-grade { height: 440px; overflow: auto; outline: none; position: relative; }
+.pl-grade table { border-collapse: separate; border-spacing: 0; font-size: .82rem; table-layout: fixed; }
+.pl-grade th, .pl-grade td { height: 28px; box-sizing: border-box; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-grade td { width: 112px; min-width: 112px; max-width: 112px; cursor: cell; }
+.pl-grade thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); font-weight: 600; text-align: center; }
+.pl-grade th.pl-lin, .pl-grade th.pl-canto { position: sticky; left: 0; z-index: 1; width: 46px; min-width: 46px; background: var(--surface-2); text-align: center; color: var(--muted); font-weight: 500; }
+.pl-grade thead th.pl-canto { z-index: 3; }
+.pl-grade th.sel { background: color-mix(in srgb, var(--primary) 18%, var(--surface-2)); color: var(--text); }
+.pl-grade td.pl-vazio { border: 0; padding: 0; height: auto; }
+.pl-grade td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pl-grade td.base { background: color-mix(in srgb, var(--surface-2) 70%, var(--surface)); color: var(--muted); }
+.pl-grade td.cab { font-weight: 700; color: var(--text); }
+.pl-grade td.form { color: var(--text); }
+.pl-grade td.erro { color: #b91c1c; font-weight: 600; }
+.pl-grade td.alvo { background: color-mix(in srgb, #f59e0b 22%, var(--surface)); }
+.pl-grade td.sel { outline: 2px solid var(--primary); outline-offset: -2px; }
+.pl-abas { display: flex; gap: 2px; flex-wrap: wrap; padding: 4px 6px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.pl-abas button { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; cursor: pointer; font: inherit; font-size: .85rem; color: var(--text); }
+.pl-abas button.active { background: var(--surface); font-weight: 700; box-shadow: var(--shadow); }
+.pl-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border-top: 1px solid var(--border); font-size: .85rem; }
+.pl-acoes input { width: 80px; padding: .3em .4em; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.pl-ajuda summary { cursor: pointer; }
+.anl-planilha { margin: 8px 0; }

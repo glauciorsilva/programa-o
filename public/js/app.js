@@ -27,7 +27,8 @@ import { CURSO_PYG } from "./content/pyguia/index.js";
 import { CURSO_AWSG } from "./content/awsguia/index.js";
 import { renderGuia, chaveGuia } from "./guias.js";
 import { renderAtendimento, chaveMissao, MISSOES as MISSOES_ATD } from "./atendimento/view.js";
-import { renderAnalista, opcoesSandbox as opcoesAnalista, chaveTarefa as chaveAnalista, progressoAnalista } from "./analista/view.js";
+import { renderAnalista, opcoesSandbox as opcoesAnalista, chaveTarefa as chaveAnalista, progressoAnalista, TAREFAS as TAREFAS_ANL, proximoDaTarefa } from "./analista/view.js";
+import { renderPlanilha } from "./planilha/view.js";
 import {
   $, $$, esc, clock, human, stars, topicosDa, progressoPorTrilha, progressoGeral,
   serieDiaria, barChart, progressBar, progressoExercicios, resumoFixacao, progressoSQLP, progressoCodigo, progressoLicoes, fmt
@@ -1118,6 +1119,15 @@ async function salvarAnalista(id) {
 }
 
 function viewAnalista(view, sub, id) {
+  if (sub === "p") {
+    return montar(view, Promise.resolve(renderPlanilha(view, id, {
+      uid: state.user.uid,
+      tarefas: TAREFAS_ANL,
+      feita: (x) => !!state.profile.progress?.[chaveAnalista(x)],
+      onConcluir: salvarAnalista,
+      proximo: proximoDaTarefa(id)
+    })), "🧮 Planilha");
+  }
   if (sub === "t") {
     const opcoes = opcoesAnalista(id, state.profile.progress || {});
     if (!opcoes) return renderAnalista(view, null, null, { uid: state.user.uid, progresso: state.profile.progress || {}, aviso });

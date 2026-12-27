@@ -93,7 +93,7 @@ export const EXCEL = {
       passos: "<code>=SOMA(tbVendas[quantidade])</code>.",
       pergunta: "Quantos itens foram vendidos?", resposta: { tipo: "inteiro", calc: () => V.reduce((s, v) => s + v.quantidade, 0) } },
     { id: "xl04", titulo: "Ticket médio por venda", arquivos: ["vendas"],
-      enunciado: "O <b>ticket médio</b> é o faturamento dividido pelo número de vendas. Calcule de duas formas e confira que dão o mesmo número: com <code>MÉDIA</code> e com <code>SOMA/CONT.NÚM</code>.",
+      enunciado: "O <b>ticket médio</b> é o faturamento dividido pelo número de vendas. Nesta base cada linha é um item vendido, então aqui ele é o valor médio por item. Calcule de duas formas e confira que dão o mesmo número: com <code>MÉDIA</code> e com <code>SOMA/CONT.NÚM</code>.",
       passos: "<code>=MÉDIA(tbVendas[valor_total])</code> e <code>=SOMA(tbVendas[valor_total])/CONT.NÚM(tbVendas[valor_total])</code>. Use <code>ARRED(...;2)</code>.",
       pergunta: "Qual o ticket médio (2 casas)?", resposta: { tipo: "moeda", calc: () => A.r2(A.soma(V) / V.length) } },
     { id: "xl05", titulo: "Maior venda do ano", arquivos: ["vendas"],
